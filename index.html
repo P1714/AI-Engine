@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReLoop — AI Engine</title>
+<style>
+  :root{
+    --bg: #15140f;
+    --bg-2: #1c1a14;
+    --card: #201e17;
+    --card-border: #3a3527;
+    --gold: #cfa34a;
+    --gold-bright: #e8c374;
+    --gold-dim: #8a733f;
+    --charcoal: #6b6656;
+    --ink: #f3ede0;
+    --ink-dim: #b8b0a0;
+    --ink-faint: #7c7666;
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+
+  @font-face{
+    font-family:'Fraunces';
+    src: local('Georgia');
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  html,body{
+    background: radial-gradient(ellipse 120% 80% at 50% -10%, #241f16 0%, var(--bg) 55%);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::selection{ background: var(--gold-dim); color: var(--bg); }
+
+  .wrap{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 64px 32px 96px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 72px;
+    position: relative;
+  }
+
+  .kicker{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .kicker::before{
+    content:'';
+    width: 22px; height:1px;
+    background: var(--gold-dim);
+  }
+
+  h1{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(38px, 6vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    max-width: 14ch;
+  }
+  h1 em{
+    font-style: italic;
+    color: var(--gold-bright);
+    font-weight: 500;
+  }
+
+  .lede{
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--ink-dim);
+    max-width: 56ch;
+  }
+
+  /* ---------- Flow diagram ---------- */
+  .flow-section{
+    position: relative;
+    margin-bottom: 88px;
+  }
+
+  .flow-grid{
+    display:grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+    position: relative;
+  }
+
+  @media (max-width: 880px){
+    .flow-grid{ grid-template-columns: 1fr; }
+  }
+
+  .col-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 16px;
+    display:block;
+  }
+
+  .stack{
+    display:flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pill{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 13px 16px;
+    font-size: 13.5px;
+    color: var(--ink-dim);
+    position: relative;
+    transition: border-color .35s ease, color .35s ease, transform .35s ease;
+  }
+  .pill.active{
+    border-color: var(--gold-dim);
+    color: var(--ink);
+    transform: translateX(4px);
+  }
+  .col-right .pill.active{ transform: translateX(-4px); }
+
+  .pill .dot{
+    position:absolute;
+    top:50%; transform: translateY(-50%);
+    width:6px; height:6px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    left: -3px;
+    opacity:0;
+    transition: opacity .35s ease, background .35s ease;
+  }
+  .col-right .pill .dot{ left:auto; right:-3px; }
+  .pill.active .dot{ opacity:1; background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-bright); }
+
+  /* Engine core */
+  .engine-col{
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .engine-core{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 260px;
+    margin: 0 auto 22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .engine-core:focus-visible .core-center{
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 4px;
+  }
+  .engine-core:hover .ring.r3{ border-color: rgba(232,195,116,0.55); }
+  .engine-caption-cta{
+    display:block;
+    color: var(--gold-dim);
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .ring{
+    position:absolute;
+    inset:0;
+    border-radius: 50%;
+    border: 1px solid var(--card-border);
+  }
+  .ring.r2{ inset: 14px; border-color: rgba(207,163,74,0.18); }
+  .ring.r3{
+    inset: 28px;
+    border: 1px dashed rgba(207,163,74,0.35);
+    animation: spin 40s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .core-center{
+    position: relative;
+    z-index: 2;
+    width: 132px; height: 132px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #2a2519, #171510 72%);
+    border: 1px solid var(--gold-dim);
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    box-shadow: 0 0 0 1px rgba(207,163,74,0.06), 0 20px 50px -18px rgba(0,0,0,0.7);
+  }
+  .core-center svg{ width: 34px; height:34px; stroke: var(--gold-bright); margin-bottom: 8px; }
+  .core-label{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .pulse{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    border: 1px solid var(--gold-bright);
+    opacity:0;
+    animation: pulse 3.2s ease-out infinite;
+  }
+  .pulse.p2{ animation-delay: 1.6s; }
+  @keyframes pulse{
+    0%{ transform: scale(0.72); opacity: 0.55; }
+    100%{ transform: scale(1.35); opacity: 0; }
+  }
+
+  .engine-caption{
+    text-align:center;
+    font-size: 13px;
+    color: var(--ink-faint);
+    max-width: 30ch;
+    line-height: 1.5;
+  }
+
+  /* connecting lines (desktop only, decorative) */
+  .connector{
+    display:none;
+    position:absolute;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim) 40%, var(--gold-dim) 60%, transparent);
+    z-index: 0;
+  }
+  @media (min-width: 881px){
+    .connector{ display:block; }
+  }
+
+  /* ---------- Capability cards ---------- */
+  .cap-section{ margin-bottom: 88px; }
+
+  .section-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .section-head h2{
+    font-family: var(--serif);
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 600;
+  }
+  .section-head p{
+    color: var(--ink-faint);
+    font-size: 13.5px;
+    max-width: 34ch;
+  }
+
+  /* ---------- Accessible tabs ---------- */
+  .tablist{
+    display:flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--card-border);
+    margin-bottom: 0;
+    flex-wrap: wrap;
+  }
+
+  .tab{
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-faint);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 16px 6px 14px;
+    margin-right: 22px;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    transition: color .25s ease, border-color .25s ease;
+  }
+  .tab .num{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold-dim);
+    letter-spacing: 0.08em;
+  }
+  .tab:hover{ color: var(--ink); }
+  .tab:focus-visible{
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  .tab[aria-selected="true"]{
+    color: var(--ink);
+    border-bottom-color: var(--gold-bright);
+  }
+  .tab[aria-selected="true"] .num{ color: var(--gold-bright); }
+
+  .tabpanels{
+    padding-top: 36px;
+  }
+
+  .tabpanel{
+    display: grid;
+    grid-template-columns: 1.1fr 1.3fr 1fr;
+    gap: 32px;
+    animation: fadeIn .4s ease;
+  }
+  .tabpanel[hidden]{ display:none; }
+
+  @media (max-width: 880px){
+    .tabpanel{ grid-template-columns: 1fr; }
+  }
+
+  @keyframes fadeIn{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  .panel-intro{ display:flex; flex-direction:column; gap:16px; }
+  .panel-icon-wrap{
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #2a2519, #171510 72%);
+    border: 1px solid var(--gold-dim);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .panel-icon-wrap svg{ width:24px; height:24px; stroke: var(--gold-bright); fill:none; stroke-width:1.4; }
+  .panel-intro h3{
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .panel-intro p{
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-dim);
+  }
+
+  .panel-col-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+    display:block;
+  }
+
+  .step-list{ list-style:none; counter-reset: step; display:flex; flex-direction:column; gap:14px; }
+  .step-list li{
+    counter-increment: step;
+    position:relative;
+    padding-left: 34px;
+    font-size: 13.8px;
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+  .step-list li::before{
+    content: counter(step);
+    position:absolute;
+    left:0; top:-1px;
+    width: 22px; height: 22px;
+    border-radius:50%;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold-bright);
+    font-family: var(--mono);
+    font-size: 11px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .tag-list{ display:flex; flex-direction:column; gap:10px; }
+  .tag-item{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+  }
+  .tag-item svg{ width:13px; height:13px; margin-top:2px; stroke: var(--gold-dim); flex-shrink:0; }
+  .tag-item.reads svg{ stroke: var(--charcoal); }
+
+  /* ---------- Engine simulation ---------- */
+  .sim-section{ margin-bottom: 88px; }
+
+  .sim-shell{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 32px;
+  }
+  @media (max-width: 600px){ .sim-shell{ padding: 22px; } }
+
+  .sim-meta{
+    display:flex;
+    justify-content: space-between;
+    align-items:flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .sim-meta h3{
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .sim-meta p{ font-size: 13px; color: var(--ink-faint); max-width: 46ch; line-height:1.55; }
+  .sim-facts{
+    display:flex;
+    gap: 22px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    flex-wrap: wrap;
+  }
+  .sim-facts span b{ color: var(--gold-bright); font-weight: 600; }
+
+  .sim-table-wrap{ overflow-x: auto; margin-bottom: 24px; border: 1px solid var(--card-border); border-radius: 10px; }
+  table.sim-table{ width:100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  table.sim-table th{
+    text-align:left;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--card-border);
+  }
+  table.sim-table td{
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--card-border);
+    color: var(--ink-dim);
+  }
+  table.sim-table tr:last-child td{ border-bottom:none; }
+  table.sim-table td.owner{ color: var(--ink); font-weight: 600; }
+  .conflict-flag{
+    display:inline-block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: #e08a5a;
+    border: 1px solid rgba(224,138,90,0.4);
+    border-radius: 5px;
+    padding: 1px 6px;
+    margin-left: 6px;
+  }
+  .kyc-pending{ color: #e0a85a; }
+
+  .run-btn{
+    appearance:none;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color: #1a1710;
+    border: none;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 13px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .run-btn:hover{ transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgba(207,163,74,0.55); }
+  .run-btn:active{ transform: translateY(0); }
+  .run-btn:focus-visible{ outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+  .run-btn:disabled{ opacity:0.6; cursor:progress; }
+  .run-btn svg{ width:15px; height:15px; }
+
+  .sim-status{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--gold-dim);
+    margin-left: 14px;
+  }
+
+  .sim-results{
+    margin-top: 28px;
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  @media (max-width: 880px){ .sim-results{ grid-template-columns: 1fr; } }
+
+  .result-card{
+    background: var(--bg-2);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 20px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .5s ease, transform .5s ease, border-color .3s ease;
+  }
+  .result-card.show{ opacity:1; transform: translateY(0); border-color: var(--gold-dim); }
+  .result-card .rlabel{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    display:block;
+    margin-bottom: 10px;
+  }
+  .result-card h4{ font-family: var(--serif); font-size: 16.5px; margin-bottom: 10px; }
+  .result-card p{ font-size: 13px; line-height:1.6; color: var(--ink-dim); margin-bottom: 6px; }
+  .result-card ul{ list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .result-card li{ font-size: 12.5px; color: var(--ink-dim); display:flex; justify-content:space-between; gap:8px; border-bottom: 1px dashed var(--card-border); padding-bottom:5px; }
+  .result-card li b{ color: var(--ink); font-weight:600; }
+  .result-card li.warn b{ color: #e0a85a; }
+  .result-card .foot-note{ font-size: 11.5px; color: var(--ink-faint); margin-top: 10px; }
+
+  /* ---------- Outputs grid ---------- */
+  .out-section{ margin-bottom: 64px; }
+  .out-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--card-border);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  @media (max-width: 700px){ .out-grid{ grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px){ .out-grid{ grid-template-columns: 1fr; } }
+
+  .out-item{
+    background: var(--card);
+    padding: 18px 20px;
+    font-size: 13.5px;
+    color: var(--ink-dim);
+    display:flex;
+    align-items:flex-start;
+    gap: 10px;
+    transition: color .25s ease, background .25s ease;
+  }
+  .out-item:hover{ color: var(--ink); background: #241f17; }
+  .out-item svg{ width:13px; height:13px; stroke: var(--gold-dim); flex-shrink:0; margin-top:3px; }
+  .out-item .out-body{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .out-item .out-title{ color: inherit; }
+  .out-item .out-sample{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--gold-dim);
+    line-height: 1.4;
+  }
+  .out-item:hover .out-sample{ color: var(--gold-bright); }
+
+  footer{
+    border-top: 1px solid var(--card-border);
+    padding-top: 22px;
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ring.r3, .pulse{ animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">ReLoop · AI Architecture</div>
+    <h1>How the intelligence engine<br>turns data into <em>trust</em>.</h1>
+    <p class="lede">Every booking, condition log, and payment signal feeds one engine that keeps a co-owned asset scheduled fairly, priced correctly, and trusted by everyone who shares it.</p>
+  </header>
+
+  <section class="flow-section">
+    <div class="flow-grid" id="flowGrid">
+
+      <div class="col col-left">
+        <span class="col-label">Data Inputs</span>
+        <div class="stack" id="inputStack">
+          <div class="pill"><span class="dot"></span>Usage &amp; booking patterns</div>
+          <div class="pill"><span class="dot"></span>Asset condition logs</div>
+          <div class="pill"><span class="dot"></span>Payment &amp; KYC signals</div>
+        </div>
+      </div>
+
+      <div class="col engine-col">
+        <span class="col-label">AI Engine</span>
+        <button type="button" class="engine-core" id="engineCoreBtn" aria-label="Jump to how the AI engine works">
+          <div class="ring"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+          <div class="pulse"></div>
+          <div class="pulse p2"></div>
+          <div class="core-center">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3a3 3 0 0 0-3 3v.2A2.8 2.8 0 0 0 4 9v1a2.8 2.8 0 0 0 1 2.1V13a3 3 0 0 0 3 3"/>
+              <path d="M15 3a3 3 0 0 1 3 3v.2A2.8 2.8 0 0 1 20 9v1a2.8 2.8 0 0 1-1 2.1V13a3 3 0 0 1-3 3"/>
+              <path d="M9 6v12a3 3 0 0 0 6 0V6"/>
+              <path d="M9 10h6"/><path d="M9 14h6"/>
+            </svg>
+            <span class="core-label">Engine Core</span>
+          </div>
+        </button>
+        <p class="engine-caption">Three coordinated models run continuously on live platform data. <span class="engine-caption-cta">Tap the core to see how ↓</span></p>
+      </div>
+
+      <div class="col col-right">
+        <span class="col-label" style="text-align:right; display:block;">Outputs</span>
+        <div class="stack" id="outputStack">
+          <div class="pill">Optimised booking calendars</div>
+          <div class="pill">Resale &amp; upgrade timing</div>
+          <div class="pill">Community trust scores</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="cap-section" id="capSection" aria-labelledby="capHeading">
+    <div class="section-head">
+      <h2 id="capHeading">Three models, one engine</h2>
+      <p>Select a model to see exactly what it reads, how it decides, and what it produces.</p>
+    </div>
+
+    <div class="tablist" role="tablist" aria-label="AI engine capabilities">
+      <button class="tab" role="tab" id="tab-schedule" aria-selected="true" aria-controls="panel-schedule" tabindex="0">
+        <span class="num">01</span> Smart Scheduling
+      </button>
+      <button class="tab" role="tab" id="tab-pricing" aria-selected="false" aria-controls="panel-pricing" tabindex="-1">
+        <span class="num">02</span> Dynamic Pricing &amp; Depreciation
+      </button>
+      <button class="tab" role="tab" id="tab-trust" aria-selected="false" aria-controls="panel-trust" tabindex="-1">
+        <span class="num">03</span> Automated Trust Scoring
+      </button>
+    </div>
+
+    <div class="tabpanels">
+
+      <div class="tabpanel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0">
+        <div class="panel-intro">
+          <div class="panel-icon-wrap">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18"/>
+              <path d="M8 15l2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>Smart Scheduling</h3>
+          <p>Resolves booking conflicts automatically and proposes fair swap windows across co-owners, so no single owner has to negotiate access manually.</p>
+        </div>
+        <div>
+          <span class="panel-col-label">How it works</span>
+          <ol class="step-list">
+            <li>Detects overlapping booking requests for the same asset in real time.</li>
+            <li>Ranks requests using fairness rules — usage rotation, prior access, and stated need.</li>
+            <li>Proposes swap windows to the affected co-owners for one-tap approval.</li>
+            <li>Auto-confirms the calendar once every affected owner accepts.</li>
+          </ol>
+        </div>
+        <div>
+          <span class="panel-col-label">Reads</span>
+          <div class="tag-list">
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Usage &amp; booking patterns</div>
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Payment &amp; KYC signals</div>
+          </div>
+          <span class="panel-col-label" style="margin-top:20px;">Produces</span>
+          <div class="tag-list">
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Dynamic scheduling</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Optimised booking calendars</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="panel-pricing" role="tabpanel" aria-labelledby="tab-pricing" tabindex="0" hidden>
+        <div class="panel-intro">
+          <div class="panel-icon-wrap">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.6 12.4 12.6 20.4a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1 0-2.8L11.6 3.4a2 2 0 0 1 1.4-.6H19a2 2 0 0 1 2 2v6.2a2 2 0 0 1-.4 1.4Z"/>
+              <circle cx="15.5" cy="7.5" r="1.2"/>
+            </svg>
+          </div>
+          <h3>Dynamic Pricing &amp; Depreciation</h3>
+          <p>Recalculates each owner's share value and resale price as usage and asset condition change, so no one is guessing what their stake is worth.</p>
+        </div>
+        <div>
+          <span class="panel-col-label">How it works</span>
+          <ol class="step-list">
+            <li>Tracks logged usage hours and condition reports for the asset.</li>
+            <li>Applies a depreciation curve calibrated to the product category.</li>
+            <li>Recalculates each co-owner's live share value against original contribution.</li>
+            <li>Updates the recommended resale or upgrade price in real time.</li>
+          </ol>
+        </div>
+        <div>
+          <span class="panel-col-label">Reads</span>
+          <div class="tag-list">
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Asset condition logs</div>
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Usage &amp; booking patterns</div>
+          </div>
+          <span class="panel-col-label" style="margin-top:20px;">Produces</span>
+          <div class="tag-list">
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Utilisation &amp; ROI forecasting</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Resale / upgrade timing</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Owner ROI dashboard</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="panel-trust" role="tabpanel" aria-labelledby="tab-trust" tabindex="0" hidden>
+        <div class="panel-intro">
+          <div class="panel-icon-wrap">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>Automated Trust Scoring</h3>
+          <p>Ledger-based smart contracts track contributions, usage and disputes to score co-owner trust, so strangers can co-own with confidence.</p>
+        </div>
+        <div>
+          <span class="panel-col-label">How it works</span>
+          <ol class="step-list">
+            <li>Logs every contribution, booking, and dispute to a shared ownership ledger.</li>
+            <li>Weights recent behaviour more heavily than historical activity.</li>
+            <li>Computes a running trust score per co-owner from that ledger.</li>
+            <li>Flags anomalies — missed handoffs, damage reports — for human review.</li>
+          </ol>
+        </div>
+        <div>
+          <span class="panel-col-label">Reads</span>
+          <div class="tag-list">
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Payment &amp; KYC signals</div>
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Asset condition logs</div>
+            <div class="tag-item reads"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>Usage &amp; booking patterns</div>
+          </div>
+          <span class="panel-col-label" style="margin-top:20px;">Produces</span>
+          <div class="tag-list">
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Community trust scores</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Automated dispute mitigation</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Co-owner compatibility matching</div>
+            <div class="tag-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg>Predictive maintenance</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="sim-section" id="simSection" aria-labelledby="simHeading">
+    <div class="section-head">
+      <h2 id="simHeading">See it run on sample data</h2>
+      <p>The pilot circle's own numbers, fed through all three models at once.</p>
+    </div>
+
+    <div class="sim-shell">
+      <div class="sim-meta">
+        <div>
+          <h3>Camera Kit — Bengaluru Circle</h3>
+          <p>4 verified co-owners sharing one DSLR kit. Figures match the illustrative pilot economics from the unit-economics slide.</p>
+        </div>
+        <div class="sim-facts">
+          <span>Asset value <b>₹60,000</b></span>
+          <span>Contribution <b>₹15,000 / owner</b></span>
+          <span>Platform fee <b>10%</b></span>
+        </div>
+      </div>
+
+      <div class="sim-table-wrap">
+        <table class="sim-table">
+          <thead>
+            <tr>
+              <th>Co-owner</th>
+              <th>Bookings (90d)</th>
+              <th>Condition logged</th>
+              <th>KYC</th>
+              <th>Pending request</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="owner">Aditi R.</td>
+              <td>6</td>
+              <td>96%</td>
+              <td>Verified</td>
+              <td>Sat 20 Sep — weekend trip<span class="conflict-flag">conflict</span></td>
+            </tr>
+            <tr>
+              <td class="owner">Rohan K.</td>
+              <td>2</td>
+              <td>96%</td>
+              <td>Verified</td>
+              <td>Sat 20 Sep — weekend trip<span class="conflict-flag">conflict</span></td>
+            </tr>
+            <tr>
+              <td class="owner">Meera S.</td>
+              <td>9</td>
+              <td>88% — minor scuff logged</td>
+              <td>Verified</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td class="owner">Karan V.</td>
+              <td>1</td>
+              <td>96%</td>
+              <td class="kyc-pending">Pending</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <button type="button" class="run-btn" id="runEngineBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Run engine on this data
+      </button>
+      <span class="sim-status" id="simStatus" role="status" aria-live="polite"></span>
+
+      <div class="sim-results" id="simResults" hidden>
+
+        <div class="result-card" id="resultSchedule">
+          <span class="rlabel">01 — Scheduling output</span>
+          <h4>Conflict resolved: Sat 20 Sep</h4>
+          <p>Rohan has 2 bookings this quarter against Aditi's 6 — rotation fairness favours the owner with less recent use.</p>
+          <ul>
+            <li><span>Sat 20 Sep</span><b>Assigned to Rohan K.</b></li>
+            <li><span>Aditi R.</span><b>Offered Sat 27 Sep + priority credit</b></li>
+          </ul>
+          <p class="foot-note">Both owners notified; calendar auto-confirms on accept.</p>
+        </div>
+
+        <div class="result-card" id="resultPricing">
+          <span class="rlabel">02 — Pricing output</span>
+          <h4>Live share value updated</h4>
+          <ul>
+            <li><span>Avg. logged condition</span><b>94%</b></li>
+            <li><span>Current asset value</span><b>₹56,400</b></li>
+            <li><span>Live share / owner</span><b>₹14,100</b></li>
+            <li class="warn"><span>Meera S. — condition 88%</span><b>Maintenance flagged</b></li>
+          </ul>
+          <p class="foot-note">Resale price recalculated automatically as usage accrues.</p>
+        </div>
+
+        <div class="result-card" id="resultTrust">
+          <span class="rlabel">03 — Trust output</span>
+          <h4>Co-owner trust scores</h4>
+          <ul>
+            <li><span>Meera S.</span><b>97 / 100</b></li>
+            <li><span>Aditi R.</span><b>96 / 100</b></li>
+            <li><span>Rohan K.</span><b>92 / 100</b></li>
+            <li class="warn"><span>Karan V. — KYC pending</span><b>71 / 100 · review</b></li>
+          </ul>
+          <p class="foot-note">Score blends KYC status, booking history and dispute count.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="out-section">
+    <div class="section-head">
+      <h2>What the engine produces</h2>
+      <p>Nine outputs generated continuously — with a sample reading from the Bengaluru circle under each.</p>
+    </div>
+    <div class="out-grid">
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Predictive maintenance</span><span class="out-sample">e.g. Lens latch — service flagged in 12 days</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Automated dispute mitigation</span><span class="out-sample">e.g. 0 open disputes · 1 auto-resolved this month</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Community trust scores</span><span class="out-sample">e.g. Circle average 89 / 100</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Dynamic scheduling</span><span class="out-sample">e.g. Sat 20 Sep conflict resolved in 1.2s</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Optimised booking calendars</span><span class="out-sample">e.g. Next 3 weekends fully allocated, zero overlaps</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Utilisation &amp; ROI forecasting</span><span class="out-sample">e.g. 62% utilisation · ₹9,600 projected ROI this year</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Resale / upgrade timing</span><span class="out-sample">e.g. Recommended resale window: month 14</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Co-owner compatibility matching</span><span class="out-sample">e.g. 3 new applicants matched at 91% compatibility</span></div></div>
+      <div class="out-item"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg><div class="out-body"><span class="out-title">Owner ROI dashboard</span><span class="out-sample">e.g. Karan V. — ₹1,140 earned this quarter</span></div></div>
+    </div>
+  </section>
+
+  <footer>
+    AI capabilities describe ReLoop's planned product architecture — illustrative, pre-launch.
+  </footer>
+
+</div>
+
+<script>
+  // Cycle highlight through input/output pills to imply continuous data flow
+  const inputs = document.querySelectorAll('#inputStack .pill');
+  const outputs = document.querySelectorAll('#outputStack .pill');
+  let i = 0;
+  function tick(){
+    inputs.forEach(p => p.classList.remove('active'));
+    outputs.forEach(p => p.classList.remove('active'));
+    inputs[i % inputs.length].classList.add('active');
+    outputs[(i + 1) % outputs.length].classList.add('active');
+    i++;
+  }
+  tick();
+  setInterval(tick, 1600);
+
+  // ---------- Accessible tabs (WAI-ARIA APG pattern, manual activation) ----------
+  const tablist = document.querySelector('.tablist');
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+
+  function selectTab(index, { focus = true, scroll = false } = {}){
+    tabs.forEach((tab, idx) => {
+      const selected = idx === index;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panels[idx].hidden = !selected;
+    });
+    if (focus) tabs[index].focus();
+    if (scroll) document.getElementById('capSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => selectTab(idx, { focus: false }));
+
+    tab.addEventListener('keydown', (e) => {
+      let newIndex = null;
+      if (e.key === 'ArrowRight') newIndex = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') newIndex = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') newIndex = 0;
+      else if (e.key === 'End') newIndex = tabs.length - 1;
+      if (newIndex !== null){
+        e.preventDefault();
+        selectTab(newIndex);
+      }
+    });
+  });
+
+  // Clicking the engine core opens the first model and scrolls to the tab section
+  document.getElementById('engineCoreBtn').addEventListener('click', () => {
+    selectTab(0, { focus: false, scroll: true });
+  });
+
+  // ---------- Engine simulation on sample data ----------
+  const runBtn = document.getElementById('runEngineBtn');
+  const simStatus = document.getElementById('simStatus');
+  const simResults = document.getElementById('simResults');
+  const resultCards = ['resultSchedule', 'resultPricing', 'resultTrust'].map(id => document.getElementById(id));
+  let hasRun = false;
+
+  runBtn.addEventListener('click', () => {
+    if (runBtn.disabled) return;
+    runBtn.disabled = true;
+    resultCards.forEach(c => c.classList.remove('show'));
+
+    const steps = [
+      'Reading co-owner data…',
+      'Scoring bookings, condition & KYC…',
+      'Generating outputs…'
+    ];
+    let s = 0;
+    simStatus.textContent = steps[s];
+    const statusTimer = setInterval(() => {
+      s++;
+      if (s < steps.length) simStatus.textContent = steps[s];
+    }, 450);
+
+    setTimeout(() => {
+      clearInterval(statusTimer);
+      simStatus.textContent = hasRun ? 'Re-computed just now.' : 'Computed just now.';
+      simResults.hidden = false;
+      resultCards.forEach((card, idx) => {
+        setTimeout(() => card.classList.add('show'), idx * 180);
+      });
+      runBtn.disabled = false;
+      hasRun = true;
+    }, 1500);
+  });
+</script>
+
+</body>
+</html>
